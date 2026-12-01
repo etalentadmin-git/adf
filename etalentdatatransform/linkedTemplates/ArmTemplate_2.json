@@ -49,6 +49,111 @@
 	},
 	"resources": [
 		{
+			"name": "[concat(parameters('factoryName'), '/etalentOtherCoreFactTbl')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "connection to Other Fact table",
+				"linkedServiceName": {
+					"referenceName": "etalentdb_connection",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "Client/Database"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [
+					{
+						"name": "ClientId",
+						"type": "nvarchar"
+					},
+					{
+						"name": "ClientEngagementDt",
+						"type": "date"
+					},
+					{
+						"name": "ClientEngagementType",
+						"type": "nvarchar"
+					},
+					{
+						"name": "WorkerId",
+						"type": "nvarchar"
+					},
+					{
+						"name": "EventDt",
+						"type": "date"
+					},
+					{
+						"name": "EventMonth",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "EventQuarter",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "EventYear",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "Event",
+						"type": "nvarchar"
+					},
+					{
+						"name": "EventId",
+						"type": "nvarchar"
+					},
+					{
+						"name": "EventDesc",
+						"type": "nvarchar"
+					},
+					{
+						"name": "EventType",
+						"type": "nvarchar"
+					},
+					{
+						"name": "OtherCharVal11",
+						"type": "nvarchar"
+					},
+					{
+						"name": "OtherCharVal2",
+						"type": "nvarchar"
+					},
+					{
+						"name": "OtherNumVal1",
+						"type": "float",
+						"precision": 15
+					},
+					{
+						"name": "OtherNumVal2",
+						"type": "float",
+						"precision": 15
+					},
+					{
+						"name": "OtherDtVal1",
+						"type": "date"
+					},
+					{
+						"name": "OtherDtVal2",
+						"type": "date"
+					},
+					{
+						"name": "LoadDt",
+						"type": "date"
+					}
+				],
+				"typeProperties": {
+					"schema": "dbo",
+					"table": "OtherCoreFactTbl"
+				}
+			},
+			"dependsOn": []
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/etalentPerfRatingHistFactTbl')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -1540,174 +1645,6 @@
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/integrationRuntimes/integrationRuntime1')]"
 			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/Append_FactTbl_ApplStatus_Hist')]",
-			"type": "Microsoft.DataFactory/factories/dataflows",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"folder": {
-					"name": "Client/Database/Load Fact Tables/Load Prior Engagement"
-				},
-				"type": "MappingDataFlow",
-				"typeProperties": {
-					"sources": [
-						{
-							"dataset": {
-								"referenceName": "etalentApplStatusFactTbl",
-								"type": "DatasetReference"
-							},
-							"name": "ApplStatus"
-						}
-					],
-					"sinks": [
-						{
-							"dataset": {
-								"referenceName": "etalentApplStatusFactTbl",
-								"type": "DatasetReference"
-							},
-							"name": "AppendApplStatusFact"
-						}
-					],
-					"transformations": [
-						{
-							"name": "alterRow1"
-						},
-						{
-							"name": "derivedColumn1"
-						}
-					],
-					"scriptLines": [
-						"parameters{",
-						"     Flow_Client_Id as string,",
-						"     Flow_Client_Dt as string,",
-						"     Flow_Hist_Client_Dt as string",
-						"}",
-						"source(output(",
-						"          ClientId as string,",
-						"          ClientEngagementDt as date,",
-						"          ApplId as string,",
-						"          ReqId as string,",
-						"          EventDt as date,",
-						"          EventMonth as integer,",
-						"          EventQuarter as integer,",
-						"          EventYear as integer,",
-						"          Applicants as integer,",
-						"          WhiteAppl as integer,",
-						"          BlackAppl as integer,",
-						"          LatinxAppl as integer,",
-						"          AsianAppl as integer,",
-						"          TwoorMoreAppl as integer,",
-						"          OtherAppl as integer,",
-						"          DNSIDAppl as integer,",
-						"          PoCAppl as integer,",
-						"          FemaleAppl as integer,",
-						"          MaleAppl as integer,",
-						"          OtherGenderAppl as integer,",
-						"          DNSIDGenderAppl as integer,",
-						"          DiverseAppl as integer,",
-						"          ApplRejected as integer,",
-						"          ApplWithdrew as integer,",
-						"          Candidates as integer,",
-						"          CandRejectedHR as integer,",
-						"          CandStM as integer,",
-						"          CandRejectedHM as integer,",
-						"          CandInterviewed as integer,",
-						"          CandHired as integer,",
-						"          CandWithdrew as integer,",
-						"          LoadDt as date",
-						"     ),",
-						"     allowSchemaDrift: true,",
-						"     validateSchema: false,",
-						"     isolationLevel: 'READ_UNCOMMITTED',",
-						"     query: (\"select * from [dbo].[TAApplStatusFactTbl] where ClientId = '{$Flow_Client_Id}' and ClientEngagementDt = '{$Flow_Hist_Client_Dt}'\"),",
-						"     format: 'query') ~> ApplStatus",
-						"ApplStatus alterRow(upsertIf(true())) ~> alterRow1",
-						"alterRow1 derive(LoadDt = currentDate(),",
-						"          ClientEngagementDt = toDate($Flow_Client_Dt,'MM/dd/yyyy')) ~> derivedColumn1",
-						"derivedColumn1 sink(allowSchemaDrift: true,",
-						"     validateSchema: false,",
-						"     input(",
-						"          ClientId as string,",
-						"          ClientEngagementDt as date,",
-						"          ApplId as string,",
-						"          ReqId as string,",
-						"          EventDt as date,",
-						"          EventMonth as integer,",
-						"          EventQuarter as integer,",
-						"          EventYear as integer,",
-						"          Applicants as integer,",
-						"          WhiteAppl as integer,",
-						"          BlackAppl as integer,",
-						"          LatinxAppl as integer,",
-						"          AsianAppl as integer,",
-						"          TwoorMoreAppl as integer,",
-						"          OtherAppl as integer,",
-						"          DNSIDAppl as integer,",
-						"          PoCAppl as integer,",
-						"          FemaleAppl as integer,",
-						"          MaleAppl as integer,",
-						"          OtherGenderAppl as integer,",
-						"          DNSIDGenderAppl as integer,",
-						"          DiverseAppl as integer,",
-						"          ApplRejected as integer,",
-						"          ApplWithdrew as integer,",
-						"          Candidates as integer,",
-						"          CandRejectedHR as integer,",
-						"          CandStM as integer,",
-						"          CandRejectedHM as integer,",
-						"          CandInterviewed as integer,",
-						"          CandHired as integer,",
-						"          CandWithdrew as integer,",
-						"          LoadDt as date",
-						"     ),",
-						"     deletable:false,",
-						"     insertable:true,",
-						"     updateable:false,",
-						"     upsertable:true,",
-						"     keys:['ClientId','ClientEngagementDt','EventDt','ReqId','ApplId'],",
-						"     format: 'table',",
-						"     skipDuplicateMapInputs: true,",
-						"     skipDuplicateMapOutputs: true,",
-						"     errorHandlingOption: 'stopOnFirstError',",
-						"     mapColumn(",
-						"          ClientId,",
-						"          ClientEngagementDt,",
-						"          ApplId,",
-						"          ReqId,",
-						"          EventDt,",
-						"          EventMonth,",
-						"          EventQuarter,",
-						"          EventYear,",
-						"          Applicants,",
-						"          WhiteAppl,",
-						"          BlackAppl,",
-						"          LatinxAppl,",
-						"          AsianAppl,",
-						"          TwoorMoreAppl,",
-						"          OtherAppl,",
-						"          DNSIDAppl,",
-						"          PoCAppl,",
-						"          FemaleAppl,",
-						"          MaleAppl,",
-						"          OtherGenderAppl,",
-						"          DNSIDGenderAppl,",
-						"          DiverseAppl,",
-						"          ApplRejected,",
-						"          ApplWithdrew,",
-						"          Candidates,",
-						"          CandRejectedHR,",
-						"          CandStM,",
-						"          CandRejectedHM,",
-						"          CandInterviewed,",
-						"          CandHired,",
-						"          CandWithdrew,",
-						"          LoadDt",
-						"     )) ~> AppendApplStatusFact"
-					]
-				}
-			},
-			"dependsOn": []
 		}
 	]
 }

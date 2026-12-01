@@ -37,6 +37,132 @@
 	},
 	"resources": [
 		{
+			"name": "[concat(parameters('factoryName'), '/Source_Template_TalentAssessment')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "AzureBlob_Etalent1Storage",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"Source_Client_Fldr": {
+						"type": "string"
+					},
+					"Source_Client_Date": {
+						"type": "string"
+					},
+					"Source_Client_Year": {
+						"type": "string"
+					},
+					"Source_Client_Quarter": {
+						"type": "string"
+					}
+				},
+				"folder": {
+					"name": "Client/Template"
+				},
+				"annotations": [],
+				"type": "Excel",
+				"typeProperties": {
+					"sheetName": "DATA_TalentAssessment",
+					"location": {
+						"type": "AzureBlobStorageLocation",
+						"fileName": "Elloree Data Submission Template - Core.xlsx",
+						"folderPath": {
+							"value": "@concat(concat(dataset().Source_Client_Fldr,'/'),concat(replace(dataset().Source_Client_Date,'/','-'),'/',concat('Templates/',concat(dataset().Source_Client_Year),trim(dataset().Source_Client_Quarter))))",
+							"type": "Expression"
+						},
+						"container": "processing"
+					},
+					"firstRowAsHeader": true
+				},
+				"schema": [
+					{
+						"name": "DO NOT USE THIS COLUMN.  DO NOT ALTER HEADER NAMES ON THIS ROW ==>",
+						"type": "String"
+					},
+					{
+						"name": "Event Year",
+						"type": "String"
+					},
+					{
+						"name": "Event Date",
+						"type": "String"
+					},
+					{
+						"name": "Event Type",
+						"type": "String"
+					},
+					{
+						"name": "Worker ID",
+						"type": "String"
+					},
+					{
+						"name": "Performance Rating",
+						"type": "String"
+					},
+					{
+						"name": "Performance Rating Date",
+						"type": "String"
+					},
+					{
+						"name": "Top Performer",
+						"type": "String"
+					},
+					{
+						"name": "Talent Identifier (1)",
+						"type": "String"
+					},
+					{
+						"name": "Talent Identifier (2)",
+						"type": "String"
+					},
+					{
+						"name": "Talent Identifier (3)",
+						"type": "String"
+					},
+					{
+						"name": "Talent Identifier (4)",
+						"type": "String"
+					},
+					{
+						"name": "Talent Identifier (5)",
+						"type": "String"
+					},
+					{
+						"name": "Compensation Band / Pay Grade",
+						"type": "String"
+					},
+					{
+						"name": "Salary Range Midpoint Ind",
+						"type": "String"
+					},
+					{
+						"name": "Salary Range",
+						"type": "String"
+					},
+					{
+						"name": "Salary Currency",
+						"type": "String"
+					},
+					{
+						"name": "Bonus Eligible Ind",
+						"type": "String"
+					},
+					{
+						"name": "Bonus Received Ind",
+						"type": "String"
+					},
+					{
+						"name": "Bonus as % of Base",
+						"type": "String"
+					}
+				]
+			},
+			"dependsOn": []
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/Source_Template_Terminations')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -568,7 +694,7 @@
 			]
 		},
 		{
-			"name": "[concat(parameters('factoryName'), '/12_Load_MetricsIntersectionAnalysis')]",
+			"name": "[concat(parameters('factoryName'), '/13_Load_MetricsIntersectionAnalysis')]",
 			"type": "Microsoft.DataFactory/factories/pipelines",
 			"apiVersion": "2018-06-01",
 			"properties": {
@@ -2149,56 +2275,6 @@
 						"userProperties": [],
 						"typeProperties": {
 							"command": "python3 Column_Audit_Other_v5.py",
-							"resourceLinkedService": {
-								"referenceName": "AzureBlob_Etalent1Storage",
-								"type": "LinkedServiceReference"
-							},
-							"folderPath": "processing/Python/Column Audits",
-							"referenceObjects": {
-								"linkedServices": [],
-								"datasets": []
-							}
-						},
-						"linkedServiceName": {
-							"referenceName": "AzureBatch_etalent1storage",
-							"type": "LinkedServiceReference"
-						}
-					}
-				],
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
-				"folder": {
-					"name": "Client/Client Setup Routines/Audit"
-				},
-				"annotations": [],
-				"lastPublishTime": "2023-01-12T15:58:24Z"
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/AzureBatch_etalent1storage')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/Column_Length_Req_Adj_Audit')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"description": "Script to determine deeper data interesctions",
-				"activities": [
-					{
-						"name": "RunReqColumnLengthAudit",
-						"type": "Custom",
-						"dependsOn": [],
-						"policy": {
-							"timeout": "0.12:00:00",
-							"retry": 0,
-							"retryIntervalInSeconds": 30,
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"command": "python3 Column_Audit_Req_v1.py",
 							"resourceLinkedService": {
 								"referenceName": "AzureBlob_Etalent1Storage",
 								"type": "LinkedServiceReference"

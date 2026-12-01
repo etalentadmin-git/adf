@@ -13,6 +13,86 @@
 	},
 	"resources": [
 		{
+			"name": "[concat(parameters('factoryName'), '/Source_Mapping_ReqStatus')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "AzureBlob_Etalent1Storage",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"Source_Client_Fldr": {
+						"type": "string"
+					},
+					"Source_Client_Date": {
+						"type": "string"
+					},
+					"Source_Client_Year": {
+						"type": "string"
+					},
+					"Source_Client_Quarter": {
+						"type": "string"
+					}
+				},
+				"folder": {
+					"name": "Client/Mapping"
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobStorageLocation",
+						"fileName": "reqstatus_mapping.csv",
+						"folderPath": {
+							"value": "@concat(\n    dataset().Source_Client_Fldr, '/',\n    replace(dataset().Source_Client_Date, '/', '-'), '/Mapping/',\n    concat(dataset().Source_Client_Year, trim(dataset().Source_Client_Quarter))\n)\n",
+							"type": "Expression"
+						},
+						"container": "processing"
+					},
+					"columnDelimiter": ",",
+					"escapeChar": "\\",
+					"firstRowAsHeader": true,
+					"quoteChar": "\""
+				},
+				"schema": [
+					{
+						"name": "Client ID",
+						"type": "String"
+					},
+					{
+						"name": "Client Engagement Date",
+						"type": "String"
+					},
+					{
+						"name": "Client Requisition Status",
+						"type": "String"
+					},
+					{
+						"name": "Elloree Requisition Status",
+						"type": "String"
+					},
+					{
+						"name": "Suggested Elloree Requisition Status",
+						"type": "String"
+					},
+					{
+						"name": "Suggested Source",
+						"type": "String"
+					},
+					{
+						"name": "2021 Requisition",
+						"type": "String"
+					},
+					{
+						"name": "2022 Requisition",
+						"type": "String"
+					}
+				]
+			},
+			"dependsOn": []
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/Source_Mapping_ReqType')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -2183,132 +2263,6 @@
 					},
 					{
 						"name": "Requisition Other (5)",
-						"type": "String"
-					}
-				]
-			},
-			"dependsOn": []
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/Source_Template_TalentAssessment')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "AzureBlob_Etalent1Storage",
-					"type": "LinkedServiceReference"
-				},
-				"parameters": {
-					"Source_Client_Fldr": {
-						"type": "string"
-					},
-					"Source_Client_Date": {
-						"type": "string"
-					},
-					"Source_Client_Year": {
-						"type": "string"
-					},
-					"Source_Client_Quarter": {
-						"type": "string"
-					}
-				},
-				"folder": {
-					"name": "Client/Template"
-				},
-				"annotations": [],
-				"type": "Excel",
-				"typeProperties": {
-					"sheetName": "DATA_TalentAssessment",
-					"location": {
-						"type": "AzureBlobStorageLocation",
-						"fileName": "Elloree Data Submission Template - Core.xlsx",
-						"folderPath": {
-							"value": "@concat(concat(dataset().Source_Client_Fldr,'/'),concat(replace(dataset().Source_Client_Date,'/','-'),'/',concat('Templates/',concat(dataset().Source_Client_Year),trim(dataset().Source_Client_Quarter))))",
-							"type": "Expression"
-						},
-						"container": "processing"
-					},
-					"firstRowAsHeader": true
-				},
-				"schema": [
-					{
-						"name": "DO NOT USE THIS COLUMN.  DO NOT ALTER HEADER NAMES ON THIS ROW ==>",
-						"type": "String"
-					},
-					{
-						"name": "Event Year",
-						"type": "String"
-					},
-					{
-						"name": "Event Date",
-						"type": "String"
-					},
-					{
-						"name": "Event Type",
-						"type": "String"
-					},
-					{
-						"name": "Worker ID",
-						"type": "String"
-					},
-					{
-						"name": "Performance Rating",
-						"type": "String"
-					},
-					{
-						"name": "Performance Rating Date",
-						"type": "String"
-					},
-					{
-						"name": "Top Performer",
-						"type": "String"
-					},
-					{
-						"name": "Talent Identifier (1)",
-						"type": "String"
-					},
-					{
-						"name": "Talent Identifier (2)",
-						"type": "String"
-					},
-					{
-						"name": "Talent Identifier (3)",
-						"type": "String"
-					},
-					{
-						"name": "Talent Identifier (4)",
-						"type": "String"
-					},
-					{
-						"name": "Talent Identifier (5)",
-						"type": "String"
-					},
-					{
-						"name": "Compensation Band / Pay Grade",
-						"type": "String"
-					},
-					{
-						"name": "Salary Range Midpoint Ind",
-						"type": "String"
-					},
-					{
-						"name": "Salary Range",
-						"type": "String"
-					},
-					{
-						"name": "Salary Currency",
-						"type": "String"
-					},
-					{
-						"name": "Bonus Eligible Ind",
-						"type": "String"
-					},
-					{
-						"name": "Bonus Received Ind",
-						"type": "String"
-					},
-					{
-						"name": "Bonus as % of Base",
 						"type": "String"
 					}
 				]
