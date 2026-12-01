@@ -1,0 +1,184 @@
+{
+	"name": "12_Load_Client_Reporting_Tables",
+	"properties": {
+		"description": "Copy templates from processing to designated year/qrt folders.  Run fact tables for Core, Talent, Req, OtherCore, Applicant and ",
+		"activities": [
+			{
+				"name": "Refresh_TW",
+				"type": "IfCondition",
+				"dependsOn": [
+					{
+						"activity": "Validate_Parameters",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"expression": {
+						"value": "\n@or(\n    equals(toUpper(pipeline().parameters.P_DataArea_TW_TA_ALL), 'TW'),\n    equals(toUpper(pipeline().parameters.P_DataArea_TW_TA_ALL), 'ALL')\n)\n",
+						"type": "Expression"
+					},
+					"ifTrueActivities": [
+						{
+							"name": "SP_Refresh_TWData",
+							"type": "SqlServerStoredProcedure",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"storedProcedureName": "[dbo].[usp_RefreshTWData]",
+								"storedProcedureParameters": {
+									"ClientEngagementDt": {
+										"value": "@pipeline().parameters.P_Client_Dt",
+										"type": "DateTime"
+									},
+									"ClientId": {
+										"value": {
+											"value": "@pipeline().parameters.P_Client_Id",
+											"type": "Expression"
+										},
+										"type": "String"
+									},
+									"Publish": {
+										"value": {
+											"value": "true",
+											"type": "Expression"
+										},
+										"type": "Boolean"
+									},
+									"SurveyYear": {
+										"value": {
+											"value": "@pipeline().parameters.P_SurveyYear",
+											"type": "Expression"
+										},
+										"type": "Int32"
+									}
+								}
+							},
+							"linkedServiceName": {
+								"referenceName": "etalentdb_connection",
+								"type": "LinkedServiceReference"
+							}
+						}
+					]
+				}
+			},
+			{
+				"name": "Refresh_TA",
+				"type": "IfCondition",
+				"dependsOn": [
+					{
+						"activity": "Refresh_TW",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"expression": {
+						"value": "\n@or(\n    equals(toUpper(pipeline().parameters.P_DataArea_TW_TA_ALL), 'TA'),\n    equals(toUpper(pipeline().parameters.P_DataArea_TW_TA_ALL), 'ALL')\n)\n\n",
+						"type": "Expression"
+					},
+					"ifTrueActivities": [
+						{
+							"name": "SP_Refresh_TAData",
+							"type": "SqlServerStoredProcedure",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"storedProcedureName": "[dbo].[usp_RefreshTAData]",
+								"storedProcedureParameters": {
+									"ClientEngagementDt": {
+										"value": "@pipeline().parameters.P_Client_Dt",
+										"type": "DateTime"
+									},
+									"ClientId": {
+										"value": {
+											"value": "@pipeline().parameters.P_Client_Id",
+											"type": "Expression"
+										},
+										"type": "String"
+									},
+									"Publish": {
+										"value": {
+											"value": "true",
+											"type": "Expression"
+										},
+										"type": "Boolean"
+									}
+								}
+							},
+							"linkedServiceName": {
+								"referenceName": "etalentdb_connection",
+								"type": "LinkedServiceReference"
+							}
+						}
+					]
+				}
+			},
+			{
+				"name": "Validate_Parameters",
+				"type": "IfCondition",
+				"dependsOn": [],
+				"userProperties": [],
+				"typeProperties": {
+					"expression": {
+						"value": "\n@and(\n    and(\n        not(empty(trim(pipeline().parameters.P_Client_Id))),\n        not(empty(trim(pipeline().parameters.P_Client_Dt)))\n    ),\n    contains(\n        createArray('TW','TA','ALL'),\n        toUpper(pipeline().parameters.P_DataArea_TW_TA_ALL)\n    )\n)\n",
+						"type": "Expression"
+					},
+					"ifFalseActivities": [
+						{
+							"name": "Invalid_Parameters",
+							"description": "Stop processing if required pipeline parameters are invalid.",
+							"type": "Fail",
+							"dependsOn": [],
+							"userProperties": [],
+							"typeProperties": {
+								"message": "INVALID_PARAMETERS",
+								"errorCode": "Client ID, engagement date and valid DataArea (TW, TA or ALL) are required."
+							}
+						}
+					]
+				}
+			}
+		],
+		"parameters": {
+			"P_Client_Id": {
+				"type": "string"
+			},
+			"P_Client_Dt": {
+				"type": "string"
+			},
+			"P_DataArea_TW_TA_ALL": {
+				"type": "string",
+				"defaultValue": "All"
+			},
+			"P_SurveyYear": {
+				"type": "int",
+				"defaultValue": 0
+			}
+		},
+		"folder": {
+			"name": "Client/Client Setup Routines"
+		},
+		"annotations": [],
+		"lastPublishTime": "2023-01-12T15:58:24Z"
+	},
+	"type": "Microsoft.DataFactory/factories/pipelines"
+}
