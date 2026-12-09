@@ -13,12 +13,55 @@
 						"type": "DatasetReference"
 					},
 					"name": "CoreFactTable"
+				},
+				{
+					"dataset": {
+						"referenceName": "etalentCorpTitleMapTbl",
+						"type": "DatasetReference"
+					},
+					"name": "CorpTitleMapping"
 				}
 			],
 			"sinks": [],
 			"transformations": [
 				{
-					"name": "filterClient"
+					"name": "filterClientPalm"
+				},
+				{
+					"name": "BusinessNameChg"
+				},
+				{
+					"name": "CorpTitleMapPalm"
+				},
+				{
+					"name": "lookup1"
+				},
+				{
+					"name": "selectTitleInfo"
+				},
+				{
+					"name": "split1"
+				},
+				{
+					"name": "HiresAgg"
+				},
+				{
+					"name": "TerminationsAgg"
+				},
+				{
+					"name": "HeadcountAgg"
+				},
+				{
+					"name": "PromotionsAgg"
+				},
+				{
+					"name": "OtherAgg"
+				},
+				{
+					"name": "unionAllEvents"
+				},
+				{
+					"name": "pivot1"
 				}
 			],
 			"scriptLines": [
@@ -76,9 +119,78 @@
 				"     validateSchema: false,",
 				"     isolationLevel: 'READ_UNCOMMITTED',",
 				"     format: 'table') ~> CoreFactTable",
+				"source(output(",
+				"          ClientId as string,",
+				"          ClientEngagementDt as date,",
+				"          ClientCorpTitle as string,",
+				"          ClientElloreeCorpTitle as string,",
+				"          ElloreeCorpTitle as string,",
+				"          ElloreeCorpTitleSortId as integer,",
+				"          LoadDt as date",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> CorpTitleMapping",
 				"CoreFactTable filter(ClientId == 'Palm' &&\r",
 				"ClientEngagementDt == toDate('2025-06-30') &&\r",
-				"(EventYear == 2024 || EventYear == 2025)) ~> filterClient"
+				"(EventYear == 2024 || EventYear == 2025)) ~> filterClientPalm",
+				"filterClientPalm derive(BusinessGrpLvl1_Client = case(\r",
+				"    BusinessGrpLvl1 == 'Advisory', 'Consulting',\r",
+				"    BusinessGrpLvl1 == 'Assurance', 'Audit and Tax',\r",
+				"    BusinessGrpLvl1 == 'Tax', 'Audit and Tax',\r",
+				"    BusinessGrpLvl1\r",
+				")) ~> BusinessNameChg",
+				"CorpTitleMapping filter(ClientId == 'Palm' &&",
+				"ClientEngagementDt == toDate('2025-06-30')) ~> CorpTitleMapPalm",
+				"BusinessNameChg, selectTitleInfo lookup(CorpTitle == ClientCorpTitle,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> lookup1",
+				"CorpTitleMapPalm select(mapColumn(",
+				"          ClientCorpTitle,",
+				"          ClientElloreeCorpTitle",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> selectTitleInfo",
+				"lookup1 split(EventId=='HCT',",
+				"     EventId=='HIR',",
+				"     EventId=='TER',",
+				"     EventId=='PRO',",
+				"     disjoint: false) ~> split1@(Headcount, Hires, Terminations, Promotions, Other)",
+				"split1@Hires aggregate(groupBy(EventYear,",
+				"          BusinessGrpLvl1_Client,",
+				"          ClientElloreeCorpTitle),",
+				"     MetricType = first('Hires'),",
+				"          MetricValue = sum(EmpCount)) ~> HiresAgg",
+				"split1@Terminations aggregate(groupBy(EventYear,",
+				"          BusinessGrpLvl1_Client,",
+				"          ClientElloreeCorpTitle),",
+				"     MetricType = first('Terminations'),",
+				"          MetricValue = sum(EmpCount)) ~> TerminationsAgg",
+				"split1@Headcount aggregate(groupBy(EventYear,",
+				"          BusinessGrpLvl1_Client,",
+				"          ClientElloreeCorpTitle),",
+				"     MetricType = first('Headcount'),",
+				"          MetricValue = sum(EmpCount)) ~> HeadcountAgg",
+				"split1@Promotions aggregate(groupBy(EventYear,",
+				"          BusinessGrpLvl1_Client,",
+				"          ClientElloreeCorpTitle),",
+				"     MetricType = first('Promotions'),",
+				"          MetricValue = sum(EmpCount)) ~> PromotionsAgg",
+				"split1@Other aggregate(groupBy(EventYear,",
+				"          BusinessGrpLvl1_Client,",
+				"          ClientElloreeCorpTitle),",
+				"     MetricsType = first('Other'),",
+				"          MetricValue = sum(EmpCount)) ~> OtherAgg",
+				"HeadcountAgg, HiresAgg, TerminationsAgg, PromotionsAgg, OtherAgg union(byName: true)~> unionAllEvents",
+				"unionAllEvents pivot(groupBy(EventYear,",
+				"          BusinessGrpLvl1_Client,",
+				"          ClientElloreeCorpTitle),",
+				"     pivotBy(MetricType, ['Headcount', 'Hires', 'Terminations', 'Promotions']),",
+				"     {} = sum(MetricValue),",
+				"     columnNaming: '$N$V',",
+				"     lateral: true) ~> pivot1"
 			]
 		}
 	}
