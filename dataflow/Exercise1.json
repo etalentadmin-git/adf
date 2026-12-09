@@ -22,7 +22,15 @@
 					"name": "CorpTitleMapping"
 				}
 			],
-			"sinks": [],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "ProcessingFolder",
+						"type": "DatasetReference"
+					},
+					"name": "OutputClientData"
+				}
+			],
 			"transformations": [
 				{
 					"name": "filterClientPalm"
@@ -61,7 +69,16 @@
 					"name": "unionAllEvents"
 				},
 				{
-					"name": "pivot1"
+					"name": "pivotOnEvents"
+				},
+				{
+					"name": "CalculateWorkforceMetrics"
+				},
+				{
+					"name": "SetColumnNames"
+				},
+				{
+					"name": "SortByYearBusLevel"
 				}
 			],
 			"scriptLines": [
@@ -190,7 +207,45 @@
 				"     pivotBy(MetricType, ['Headcount', 'Hires', 'Terminations', 'Promotions']),",
 				"     {} = sum(MetricValue),",
 				"     columnNaming: '$N$V',",
-				"     lateral: true) ~> pivot1"
+				"     lateral: true) ~> pivotOnEvents",
+				"pivotOnEvents derive(Hires = coalesce(Hires, 0),",
+				"          Terminations = coalesce(Terminations, 0),",
+				"          Promotions = coalesce(Promotions, 0),",
+				"          NetWorkforceMovement = coalesce(Hires, 0) - coalesce(Terminations, 0),",
+				"          WorkforceMovementStatus = case(     coalesce(Hires, 0) > coalesce(Terminations, 0), 'Net Gain',     coalesce(Hires, 0) < coalesce(Terminations, 0), 'Net Loss',     'No Net Movement' )) ~> CalculateWorkforceMetrics",
+				"CalculateWorkforceMetrics select(mapColumn(",
+				"          ReportingYear = EventYear,",
+				"          Business = BusinessGrpLvl1_Client,",
+				"          CorporateLevel = ClientElloreeCorpTitle,",
+				"          Headcount,",
+				"          Hires,",
+				"          Terminations,",
+				"          Promotions,",
+				"          NetMovement = NetWorkforceMovement,",
+				"          MovementStatus = WorkforceMovementStatus",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> SetColumnNames",
+				"SetColumnNames sort(asc(ReportingYear, true),",
+				"     asc(Business, true),",
+				"     asc(CorporateLevel, true)) ~> SortByYearBusLevel",
+				"SortByYearBusLevel sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          Column_1 as string,",
+				"          Column_2 as string,",
+				"          Column_3 as string,",
+				"          Column_4 as string,",
+				"          Column_5 as string,",
+				"          Column_6 as string,",
+				"          Column_7 as string,",
+				"          Column_8 as string,",
+				"          Column_9 as string",
+				"     ),",
+				"     partitionFileNames:['ClientEventSummary.csv'],",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     partitionBy('hash', 1)) ~> OutputClientData"
 			]
 		}
 	}
