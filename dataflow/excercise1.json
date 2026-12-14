@@ -6,11 +6,288 @@
 		},
 		"type": "MappingDataFlow",
 		"typeProperties": {
-			"sources": [],
-			"sinks": [],
-			"transformations": [],
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "etalentCoreFactTbl",
+						"type": "DatasetReference"
+					},
+					"name": "srcCoreFact"
+				},
+				{
+					"dataset": {
+						"referenceName": "etalentCorpTitleMapTbl",
+						"type": "DatasetReference"
+					},
+					"name": "srcCorpTitleMap"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "ProcessingFolder",
+						"type": "DatasetReference"
+					},
+					"name": "sinkClientEventSummary"
+				}
+			],
+			"transformations": [
+				{
+					"name": "fltPalm"
+				},
+				{
+					"name": "drvBusiness"
+				},
+				{
+					"name": "fltTitlePalm"
+				},
+				{
+					"name": "selTitleRef"
+				},
+				{
+					"name": "aggTitleDedup"
+				},
+				{
+					"name": "lkpCorpLevel"
+				},
+				{
+					"name": "splEvents"
+				},
+				{
+					"name": "aggHCSnapshotDt"
+				},
+				{
+					"name": "joinHCSnapshot"
+				},
+				{
+					"name": "aggHeadcount"
+				},
+				{
+					"name": "aggHires"
+				},
+				{
+					"name": "aggTerminations"
+				},
+				{
+					"name": "aggPromotions"
+				},
+				{
+					"name": "drvMTHeadcount"
+				},
+				{
+					"name": "drvMTHires"
+				},
+				{
+					"name": "drvMTTerminations"
+				},
+				{
+					"name": "drvMTPromotions"
+				},
+				{
+					"name": "unionMetrics"
+				},
+				{
+					"name": "pvtMetrics"
+				},
+				{
+					"name": "drvNullHandling"
+				},
+				{
+					"name": "drvMovement"
+				},
+				{
+					"name": "selFinal"
+				},
+				{
+					"name": "srtFinal"
+				}
+			],
 			"scriptLines": [
-				""
+				"source(output(",
+				"          ClientId as string,",
+				"          ClientEngagementDt as date,",
+				"          WorkerId as string,",
+				"          EventDt as date,",
+				"          EventMonth as integer,",
+				"          EventQuarter as integer,",
+				"          EventYear as integer,",
+				"          Event as string,",
+				"          EventId as string,",
+				"          EventType as string,",
+				"          EventReason as string,",
+				"          WorkerType as string,",
+				"          JobTitle as string,",
+				"          JobFunction as string,",
+				"          YearsinJob as double,",
+				"          PrevJobTitle as string,",
+				"          PrevJobFunction as string,",
+				"          LastPromoDt as date,",
+				"          OrigHireDt as date,",
+				"          CurrHireDt as date,",
+				"          YearsofSrvc as double,",
+				"          YearsofSrvcBand as string,",
+				"          YearsofSrvcBandSortId as integer,",
+				"          CorpTitle as string,",
+				"          PrevCorpTitle as string,",
+				"          ManagerInd as string,",
+				"          DirectMgrWorkerId as string,",
+				"          WorkOfficeLoc as string,",
+				"          WorkOfficeCity as string,",
+				"          WorkOfficeState as string,",
+				"          WorkOfficeCountry as string,",
+				"          WorkStrategicLocInd as string,",
+				"          LegacyOrg as string,",
+				"          BusinessGrpLvl1 as string,",
+				"          BusinessGrpLvl2 as string,",
+				"          BusinessGrpLvl3 as string,",
+				"          BusinessGrpLvl4 as string,",
+				"          Race as string,",
+				"          HispanicLatinoOrigin as string,",
+				"          Gender as string,",
+				"          Veteran as string,",
+				"          LGBTQ as string,",
+				"          DisabilityInd as string,",
+				"          BirthYear as integer,",
+				"          Generation as string,",
+				"          GenerationSortId as integer,",
+				"          EmpCount as integer,",
+				"          LoadDt as date",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> srcCoreFact",
+				"source(output(",
+				"          ClientId as string,",
+				"          ClientEngagementDt as date,",
+				"          ClientCorpTitle as string,",
+				"          ClientElloreeCorpTitle as string,",
+				"          ElloreeCorpTitle as string,",
+				"          ElloreeCorpTitleSortId as integer,",
+				"          LoadDt as date",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> srcCorpTitleMap",
+				"srcCoreFact filter(ClientId == 'Palm'",
+				"     && ClientEngagementDt == toDate('2025-06-30')",
+				"     && in([2024, 2025], EventYear)) ~> fltPalm",
+				"fltPalm derive(BusinessGrpLvl1_Client = case(",
+				"          BusinessGrpLvl1 == 'Advisory', 'Consulting',",
+				"          BusinessGrpLvl1 == 'Assurance' || BusinessGrpLvl1 == 'Tax', 'Audit and Tax',",
+				"          BusinessGrpLvl1)) ~> drvBusiness",
+				"srcCorpTitleMap filter(ClientId == 'Palm'",
+				"     && ClientEngagementDt == toDate('2025-06-30')) ~> fltTitlePalm",
+				"fltTitlePalm select(mapColumn(",
+				"          ClientCorpTitle,",
+				"          ClientElloreeCorpTitle",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> selTitleRef",
+				"selTitleRef aggregate(groupBy(ClientCorpTitle,",
+				"          ClientElloreeCorpTitle),",
+				"     MapRows = count()) ~> aggTitleDedup",
+				"drvBusiness, aggTitleDedup lookup(CorpTitle == ClientCorpTitle,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> lkpCorpLevel",
+				"lkpCorpLevel split(EventId == 'HCT',",
+				"     EventId == 'HIR',",
+				"     EventId == 'TER',",
+				"     EventId == 'PRO',",
+				"     disjoint: false) ~> splEvents@(Headcount, Hires, Terminations, Promotions, Other)",
+				"splEvents@Headcount aggregate(groupBy(SnapYear = EventYear),",
+				"     SnapshotDt = max(EventDt)) ~> aggHCSnapshotDt",
+				"splEvents@Headcount, aggHCSnapshotDt join(EventYear == SnapYear",
+				"     && EventDt == SnapshotDt,",
+				"     joinType:'inner',",
+				"     matchType:'exact',",
+				"     ignoreSpaces: false,",
+				"     broadcast: 'auto')~> joinHCSnapshot",
+				"joinHCSnapshot aggregate(groupBy(EventYear,",
+				"          BusinessGrpLvl1_Client,",
+				"          ClientElloreeCorpTitle),",
+				"     MetricValue = toLong(sum(EmpCount))) ~> aggHeadcount",
+				"splEvents@Hires aggregate(groupBy(EventYear,",
+				"          BusinessGrpLvl1_Client,",
+				"          ClientElloreeCorpTitle),",
+				"     MetricValue = toLong(countDistinct(WorkerId))) ~> aggHires",
+				"splEvents@Terminations aggregate(groupBy(EventYear,",
+				"          BusinessGrpLvl1_Client,",
+				"          ClientElloreeCorpTitle),",
+				"     MetricValue = toLong(countDistinct(WorkerId))) ~> aggTerminations",
+				"splEvents@Promotions aggregate(groupBy(EventYear,",
+				"          BusinessGrpLvl1_Client,",
+				"          ClientElloreeCorpTitle),",
+				"     MetricValue = toLong(countDistinct(WorkerId))) ~> aggPromotions",
+				"aggHeadcount derive(MetricType = 'Headcount') ~> drvMTHeadcount",
+				"aggHires derive(MetricType = 'Hires') ~> drvMTHires",
+				"aggTerminations derive(MetricType = 'Terminations') ~> drvMTTerminations",
+				"aggPromotions derive(MetricType = 'Promotions') ~> drvMTPromotions",
+				"drvMTHeadcount, drvMTHires, drvMTTerminations, drvMTPromotions union(byName: true)~> unionMetrics",
+				"unionMetrics pivot(groupBy(EventYear,",
+				"          BusinessGrpLvl1_Client,",
+				"          ClientElloreeCorpTitle),",
+				"     pivotBy(MetricType, ['Headcount', 'Hires', 'Terminations', 'Promotions']),",
+				"     {} = sum(MetricValue),",
+				"     columnNaming: '$N$V',",
+				"     lateral: true) ~> pvtMetrics",
+				"pvtMetrics derive(Headcount = toLong(byName('Headcount')),",
+				"          Hires = coalesce(toLong(byName('Hires')), 0L),",
+				"          Terminations = coalesce(toLong(byName('Terminations')), 0L),",
+				"          Promotions = coalesce(toLong(byName('Promotions')), 0L)) ~> drvNullHandling",
+				"drvNullHandling derive(NetWorkforceMovement = Hires - Terminations,",
+				"          WorkforceMovementStatus = case(",
+				"               Hires - Terminations > 0L, 'Net Gain',",
+				"               Hires - Terminations < 0L, 'Net Loss',",
+				"               'No Net Movement')) ~> drvMovement",
+				"drvMovement select(mapColumn(",
+				"          ReportingYear = EventYear,",
+				"          Business = BusinessGrpLvl1_Client,",
+				"          CorporateLevel = ClientElloreeCorpTitle,",
+				"          Headcount,",
+				"          Hires,",
+				"          Terminations,",
+				"          Promotions,",
+				"          NetMovement = NetWorkforceMovement,",
+				"          MovementStatus = WorkforceMovementStatus",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> selFinal",
+				"selFinal sort(asc(ReportingYear, true),",
+				"     asc(Business, true),",
+				"     asc(CorporateLevel, true)) ~> srtFinal",
+				"srtFinal sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          Column_1 as string,",
+				"          Column_2 as string,",
+				"          Column_3 as string,",
+				"          Column_4 as string,",
+				"          Column_5 as string,",
+				"          Column_6 as string,",
+				"          Column_7 as string,",
+				"          Column_8 as string,",
+				"          Column_9 as string",
+				"     ),",
+				"     partitionFileNames:['ClientEventSummary.csv'],",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     mapColumn(",
+				"          ReportingYear,",
+				"          Business,",
+				"          CorporateLevel,",
+				"          Headcount,",
+				"          Hires,",
+				"          Terminations,",
+				"          Promotions,",
+				"          NetMovement,",
+				"          MovementStatus",
+				"     ),",
+				"     partitionBy('hash', 1),",
+				"     preCommands: [],",
+				"     postCommands: []) ~> sinkClientEventSummary"
 			]
 		}
 	}
